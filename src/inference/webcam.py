@@ -4,6 +4,20 @@ import numpy as np
 from src.inference.face_detection import FaceDetector
 from src.data.preprocess import preprocess_face
 from src.models.predict import EmotionPredictor
+from src.config import CLASS_NAMES
+
+# BGR colors (OpenCV order) — one distinct, high-contrast color per emotion,
+# so the box/label color itself tells you the predicted class at a glance.
+EMOTION_COLORS = {
+    "Angry":    (0, 0, 255),      # red
+    "Disgust":  (0, 128, 0),      # green
+    "Fear":     (128, 0, 128),    # purple
+    "Happy":    (0, 215, 255),    # gold/yellow
+    "Neutral":  (200, 200, 200),  # light gray
+    "Sad":      (255, 128, 0),    # blue
+    "Surprise": (0, 165, 255),    # orange
+}
+DEFAULT_COLOR = (0, 255, 0)
 
 
 def run_webcam():
@@ -30,7 +44,7 @@ def run_webcam():
             try:
                 processed.append(preprocess_face(face))
                 coords.append((x, y, w, h))
-            except:
+            except Exception:
                 continue
 
         if processed:
@@ -39,8 +53,9 @@ def run_webcam():
 
             for i, (label, conf) in enumerate(results):
                 x, y, w, h = coords[i]
+                color = EMOTION_COLORS.get(label, DEFAULT_COLOR)
 
-                cv2.rectangle(frame, (x, y), (x+w, y+h), (0, 255, 0), 2)
+                cv2.rectangle(frame, (x, y), (x+w, y+h), color, 2)
 
                 cv2.putText(
                     frame,
@@ -48,7 +63,7 @@ def run_webcam():
                     (x, y - 10),
                     cv2.FONT_HERSHEY_SIMPLEX,
                     0.7,
-                    (0, 255, 0),
+                    color,
                     2
                 )
 

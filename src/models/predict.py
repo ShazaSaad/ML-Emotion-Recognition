@@ -1,4 +1,5 @@
 import numpy as np
+import tensorflow as tf
 from tensorflow.keras.models import load_model
 from src.config import MODEL_PATH, CLASS_NAMES
 
