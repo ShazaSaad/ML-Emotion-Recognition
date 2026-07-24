@@ -6,7 +6,7 @@ A deep learning system that classifies facial expressions into seven emotion cat
 
 ## 📌 Overview
 
-Facial expressions carry a lot of information about human emotion, and this project explores how well a lightweight, transfer-learned CNN can classify them in real time on commodity hardware — using the classic **FER2013** dataset (35,887 grayscale-derived facial crops across 7 classes).
+Facial expressions carry a lot of information about human emotion, and this project explores how well a lightweight, transfer-learned CNN can classify them in real time on commodity hardware — using the classic **FER2013** dataset (35,887 grayscale-derived facial crops across 7 classes), relabeled with **[FER+](https://github.com/microsoft/FERPlus)** crowd-sourced annotations (10 human votes per image) to reduce the label noise in the original single-annotator labels.
 
 Recognized emotions:
 
@@ -22,6 +22,8 @@ Webcam → Face Detection (Haar Cascade) → Face Crop → Preprocessing → Mob
 
 ## 📊 Results
 
+### Pre-FER+ baseline (original single-annotator FER2013 labels)
+
 Three architectures were benchmarked on the FER2013 test set (7,178 images) before landing on the final model — a MobileNetV2 backbone fine-tuned in two phases (frozen head training, then partial backbone unfreezing at a low learning rate) with class-weighted loss to counter the dataset's imbalance (e.g. 7,215 "Happy" training images vs. 436 "Disgust").
 
 | Experiment                                  | Test Accuracy | Weighted F1 |
@@ -29,9 +31,9 @@ Three architectures were benchmarked on the FER2013 test set (7,178 images) befo
 | Baseline CNN (grayscale, from scratch)       | 53% | 0.53 |
 | CNN + Data Augmentation                      | 13% (diverged) | 0.03 |
 | MobileNetV2, frozen backbone                 | 50% | 0.49 |
-| **MobileNetV2, fine-tuned (final model)**    | **58%** | **0.57** |
+| **MobileNetV2, fine-tuned**                  | **58%** | **0.57** |
 
-Final model — per-class performance:
+Per-class performance:
 
 | Class     | Precision | Recall | F1-score | Support |
 |-----------|:---:|:---:|:---:|:---:|
@@ -50,13 +52,19 @@ Final model — per-class performance:
   <img src="assets/loss_curve.png" width="420"/>
 </p>
 
-**Confusion matrix (final model, test set):**
+**Confusion matrix (fine-tuned model, test set):**
 
 <p align="center">
   <img src="assets/confusion_matrix.png" width="480"/>
 </p>
 
-Happy and Surprise are the most reliably recognized (distinctive facial geometry), while Fear and Sad are most often confused with each other and with Neutral — consistent with published FER2013 baselines, where inter-annotator agreement on these classes is itself limited. 58% is in line with lightweight single-model results reported on this dataset; the published leaderboard's ~75%+ entries generally rely on deeper ensembles and heavier augmentation, which is a natural next step (see [Future Improvements](#-future-improvements)).
+Happy and Surprise are the most reliably recognized (distinctive facial geometry), while Fear and Sad are most often confused with each other and with Neutral — consistent with published FER2013 baselines, where inter-annotator agreement on these classes is itself limited. 58% is in line with lightweight single-model results reported on this dataset; the published leaderboard's ~75%+ entries generally rely on deeper ensembles and heavier augmentation.
+
+### FER+ relabeled dataset (current)
+
+The pipeline now trains on [FER+](https://github.com/microsoft/FERPlus)-relabeled data (`scripts/build_ferplus_dataset.py`), which replaces FER2013's single, often-noisy label per image with the majority vote across 10 human annotators, and uses FER+'s real `PublicTest`/`PrivateTest` split for validation/test instead of a validation set carved out of the training data.
+
+> _Results and updated confusion matrix/curves to be added here after retraining on the FER+ labels — swap in the new numbers from `python -m src.models.evaluate` once training finishes._
 
 ---
 
@@ -69,6 +77,7 @@ The version in this repo went through a debugging pass that closed a gap between
 - **Test-set leakage risk.** `train.py`/`evaluate.py` referenced a `VAL_DIR` that didn't exist in `config.py`; the most likely fix devs reach for is pointing it at the test set, which quietly turns the "held-out" test metrics into numbers the model was indirectly tuned against. Validation data is now split out of `TRAIN_DIR` instead, so `TEST_DIR` is only ever touched once, in `evaluate.py`, for final reporting.
 - **Broken imports / missing config values.** `train.py` and `evaluate.py` imported from `data.*` / `models.*` instead of `src.data.*` / `src.models.*`, and referenced `NUM_CLASSES` and `VAL_DIR`, neither of which existed in `config.py` — both scripts would fail before training even started.
 - **No early stopping or checkpointing.** Training ran a fixed number of epochs and saved whatever the last epoch produced. `train.py` now uses `ModelCheckpoint` (best `val_accuracy`), `EarlyStopping`, and `ReduceLROnPlateau`.
+- **Label noise.** FER2013's original labels are single-annotator and known to be noisy — a meaningful share of the Fear/Sad/Neutral confusion in the baseline model is plausibly mislabeled data, not a model capacity problem. `scripts/build_ferplus_dataset.py` rebuilds the dataset from [FER+](https://github.com/microsoft/FERPlus)'s crowd-sourced relabeling (10 votes/image, majority-vote label, ambiguous images with <5 agreeing votes dropped), and swaps the old carved-15%-from-train validation hack for FER+'s real `PublicTest` split.
 
 ## 🎥 Real-Time Webcam Improvements
 
@@ -89,7 +98,11 @@ The version in this repo went through a debugging pass that closed a gap between
 ```
 ML-Emotion-Recognition/
 ├── assets/                          # result plots used in this README
-├── data/raw/{train,test}/           # FER2013, one folder per class
+├── data/
+│   ├── ferplus_raw/                 # fer2013.csv + fer2013new.csv (source CSVs)
+│   └── raw_ferplus/{train,val,test}/ # FER+-relabeled images, built by the script below
+├── scripts/
+│   └── build_ferplus_dataset.py     # rebuilds raw_ferplus/ from the source CSVs
 ├── notebooks/
 │   ├── eda.ipynb                    # class distribution, sample images
 │   └── experiments.ipynb            # baseline CNN → augmentation → MobileNetV2

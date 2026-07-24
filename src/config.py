@@ -2,17 +2,21 @@
 IMG_SIZE = 96
 BATCH_SIZE = 32
 
-TRAIN_DIR = "data/raw/train"
-TEST_DIR = "data/raw/test"
-
-# NOTE: FER2013 only ships train/ and test/ folders, no separate validation split.
-# VAL_DIR is carved out of TRAIN_DIR at load time (see load_data.py) using
-# VALIDATION_SPLIT below, so that TEST_DIR stays a true untouched holdout set
-# used only in evaluate.py, and never influences training/checkpoint decisions.
-VAL_DIR = TRAIN_DIR
-VALIDATION_SPLIT = 0.15
+# FER+ (see scripts/build_ferplus_dataset.py) provides a real 3-way split via
+# the original Usage column (Training / PublicTest / PrivateTest), so we no
+# longer need to carve a validation set out of TRAIN_DIR like the plain
+# FER2013 setup did. PublicTest -> val (used for early stopping/checkpoints),
+# PrivateTest -> test (touched only in evaluate.py, for final reported metrics)
+DATA_ROOT = "data/raw_ferplus"
+TRAIN_DIR = f"{DATA_ROOT}/train"
+VAL_DIR = f"{DATA_ROOT}/val"
+TEST_DIR = f"{DATA_ROOT}/test"
 
 MODEL_PATH = "models/mobilenetv2_emotion_model.keras"
+
+# Fallback only: used by load_data.py if VAL_DIR ever points back at
+# TRAIN_DIR (e.g. reverting to plain FER2013, which has no real val split).
+VALIDATION_SPLIT = 0.15
 
 CLASS_NAMES = [
     "Angry",

@@ -1,8 +1,7 @@
 import numpy as np
-import tensorflow as tf
 from sklearn.metrics import classification_report
-from tensorflow.keras.models import load_model
 import tensorflow as tf
+from tensorflow.keras.models import load_model
 
 from src.config import TEST_DIR, MODEL_PATH, CLASS_NAMES, IMG_SIZE, BATCH_SIZE
 

@@ -1,4 +1,5 @@
-# Load datasets from directories using TensorFlow's image_dataset_from_directory function
+# Load datasets from directories using TensorFlow's
+# image_dataset_from_directory function
 import tensorflow as tf
 from src.config import IMG_SIZE, BATCH_SIZE, VALIDATION_SPLIT
 

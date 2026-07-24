@@ -4,7 +4,6 @@ import numpy as np
 from src.inference.face_detection import FaceDetector
 from src.data.preprocess import preprocess_face
 from src.models.predict import EmotionPredictor
-from src.config import CLASS_NAMES
 
 # BGR colors (OpenCV order) — one distinct, high-contrast color per emotion,
 # so the box/label color itself tells you the predicted class at a glance.

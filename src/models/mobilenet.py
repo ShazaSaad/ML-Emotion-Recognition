@@ -5,7 +5,8 @@ from src.config import IMG_SIZE, NUM_CLASSES, FINE_TUNE_FREEZE_UNTIL
 
 def build_model():
     """
-    Phase 1 model: MobileNetV2 backbone frozen, only the classifier head trains.
+    Phase 1 model: MobileNetV2 backbone frozen, only the classifier
+    head trains.
     Use this first so the randomly-initialized head doesn't send huge gradients
     back into the pretrained backbone.
     """
@@ -36,7 +37,9 @@ def build_model():
     return model
 
 
-def unfreeze_for_fine_tuning(model, freeze_until=FINE_TUNE_FREEZE_UNTIL, learning_rate=1e-5):
+def unfreeze_for_fine_tuning(model,
+                             freeze_until=FINE_TUNE_FREEZE_UNTIL,
+                             learning_rate=1e-5):
     """
     Phase 2: unfreeze the top layers of the MobileNetV2 backbone (everything
     after `freeze_until`) and recompile with a much smaller learning rate.
